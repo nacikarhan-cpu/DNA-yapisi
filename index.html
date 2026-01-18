@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>DNA: Yapı ve İşleyiş | Etkileşimli Uygulama</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --card:#101b2f;
+      --text:#e9eefc;
+      --muted:#a7b3d6;
+      --line:rgba(255,255,255,.10);
+      --a:#6ee7ff;
+      --b:#a78bfa;
+      --good:#34d399;
+      --bad:#fb7185;
+      --warn:#fbbf24;
+      --shadow: 0 12px 30px rgba(0,0,0,.35);
+      --r:16px;
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:var(--font); color:var(--text);
+      background: radial-gradient(1200px 700px at 20% 10%, rgba(110,231,255,.16), transparent 55%),
+                  radial-gradient(900px 650px at 80% 30%, rgba(167,139,250,.14), transparent 55%),
+                  linear-gradient(180deg, #070b14, var(--bg));
+      -webkit-tap-highlight-color: transparent;
+    }
+    .wrap{max-width:1050px; margin:0 auto; padding:18px 12px 36px;}
+    header{display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:flex-end; margin-bottom:12px;}
+    h1{margin:0; font-size:clamp(18px, 2.4vw, 28px);}
+    .sub{margin:6px 0 0; color:var(--muted); font-size:13px; line-height:1.45;}
+    .chipRow{display:flex; gap:8px; flex-wrap:wrap;}
+    .chip{
+      border:1px solid var(--line); background:rgba(255,255,255,.04);
+      border-radius:999px; padding:7px 10px; font-size:12px; color:var(--muted);
+      display:flex; gap:8px; align-items:center;
+    }
+    .dot{width:10px; height:10px; border-radius:999px; display:inline-block}
+    .panel{
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border:1px solid var(--line); border-radius:var(--r);
+      box-shadow:var(--shadow); overflow:hidden;
+    }
+    .tabs{display:flex; border-bottom:1px solid var(--line); background:rgba(255,255,255,.03);}
+    .tabBtn{
+      flex:1; border:0; background:transparent; color:var(--muted);
+      padding:12px 8px; font-weight:800; letter-spacing:.2px; cursor:pointer;
+      border-right:1px solid var(--line);
+    }
+    .tabBtn:last-child{border-right:0}
+    .tabBtn[aria-selected="true"]{
+      color:var(--text);
+      background:linear-gradient(180deg, rgba(110,231,255,.10), rgba(167,139,250,.08));
+    }
+    .content{padding:12px;}
+    .grid{display:grid; grid-template-columns: 1.1fr .9fr; gap:12px;}
+    @media (max-width: 880px){ .grid{grid-template-columns:1fr} }
+    .card{
+      border:1px solid var(--line); background:rgba(16,27,47,.70);
+      border-radius:14px; padding:12px;
+    }
+    .card h2{margin:0 0 8px; font-size:15px;}
+    .card p{margin:8px 0; color:var(--muted); font-size:13.5px; line-height:1.55;}
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .btn{
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.05); color:var(--text);
+      padding:10px 12px; border-radius:12px; cursor:pointer; font-weight:800;
+      transition: transform .06s ease, background .2s ease, border-color .2s ease;
+    }
+    .btn:hover{background:rgba(255,255,255,.08)}
+    .btn:active{transform:scale(.98)}
+    .btn.primary{border-color: rgba(110,231,255,.35); background:rgba(110,231,255,.10)}
+    .btn.danger{border-color: rgba(251,113,133,.35); background:rgba(251,113,133,.10)}
+    .btn:disabled{opacity:.45; cursor:not-allowed}
+    .btn.active{
+      border-color: rgba(110,231,255,.45);
+      background:rgba(110,231,255,.12);
+    }
+
+    .pill{
+      display:inline-flex; align-items:center; gap:6px;
+      padding:6px 10px; border-radius:999px;
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.03);
+      color:var(--muted); font-size:12px;
+    }
+    .select{
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.04);
+      color:var(--text);
+      border-radius:12px;
+      padding:10px 12px;
+      outline:none;
+    }
+    .notice{
+      padding:10px 12px; border-radius:12px;
+      border:1px solid rgba(110,231,255,.22);
+      background:rgba(110,231,255,.08);
+      color:var(--muted); font-size:13px; line-height:1.45;
+    }
+    .hr{height:1px; background:var(--line); margin:12px 0;}
+    .mini{font-size:12px; color:var(--muted); line-height:1.5;}
+    .timeBox{
+      padding:7px 10px; border-radius:12px; border:1px solid var(--line);
+      background:rgba(0,0,0,.12);
+      font-variant-numeric: tabular-nums;
+      font-weight:900;
+      letter-spacing:.3px;
+    }
+    .bar{
+      width:220px; max-width:70vw; height:10px;
+      border-radius:999px; border:1px solid var(--line);
+      background:rgba(255,255,255,.03); overflow:hidden;
+    }
+    .bar>div{
+      height:100%; width:0%;
+      background: linear-gradient(90deg, rgba(52,211,153,.9), rgba(110,231,255,.9));
+      transition: width .25s linear;
+    }
+    .qCard{
+      border:1px solid var(--line);
+      background:rgba(16,27,47,.55);
+      border-radius:14px;
+      padding:12px;
+      margin-bottom:10px;
+    }
+    .qTitle{margin:0 0 8px; font-size:14.5px; line-height:1.4;}
+    .options{display:grid; gap:8px;}
+    .opt{
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.03);
+      border-radius:12px;
+      padding:10px;
+      display:flex; gap:10px; align-items:flex-start;
+      cursor:pointer; user-select:none;
+    }
+    .opt input{margin-top:3px}
+    .opt:hover{background:rgba(255,255,255,.05)}
+    .opt.correct{border-color: rgba(52,211,153,.40); background:rgba(52,211,153,.10)}
+    .opt.wrong{border-color: rgba(251,113,133,.40); background:rgba(251,113,133,.10)}
+    .explain{
+      margin-top:10px;
+      font-size:13px;
+      color:var(--muted);
+      line-height:1.5;
+      border-top:1px dashed rgba(255,255,255,.14);
+      padding-top:10px;
+    }
+    .footer{
+      text-align:center; color:rgba(233,238,252,.65);
+      font-size:12px; padding:14px 10px;
+      border-top:1px solid var(--line); background:rgba(255,255,255,.02);
+    }
+
+    /* Keşfet etkileşim alanı */
+    .dnaBox{
+      border:1px dashed rgba(255,255,255,.16);
+      border-radius:14px;
+      background:rgba(0,0,0,.10);
+      padding:10px;
+      overflow:hidden;
+    }
+    .dnaStage{
+      position:relative;
+      width:100%;
+      aspect-ratio: 16 / 8;
+      min-height:220px;
+      border-radius:12px;
+      background: radial-gradient(600px 250px at 40% 20%, rgba(110,231,255,.10), transparent 60%),
+                  radial-gradient(600px 250px at 70% 70%, rgba(167,139,250,.10), transparent 60%),
+                  rgba(255,255,255,.02);
+    }
+    .badge{
+      position:absolute;
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.05);
+      border-radius:999px;
+      padding:6px 10px;
+      font-size:12px;
+      color:var(--muted);
+      display:flex; gap:8px; align-items:center;
+      cursor:pointer;
+      user-select:none;
+      touch-action: manipulation;
+    }
+    .badge b{color:var(--text)}
+    .strandLabel{
+      position:absolute; top:10px;
+      font-size:12px; color:rgba(233,238,252,.8);
+      padding:6px 10px; border-radius:999px;
+      background:rgba(0,0,0,.20); border:1px solid var(--line);
+    }
+    .strandLabel.left{left:10px}
+    .strandLabel.right{right:10px}
+
+    .pairLine{
+      position:absolute; left:0; top:0;
+      width:100%; height:100%;
+      pointer-events:none;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>DNA: Yapısı ve İşleyişi</h1>
+        <p class="sub">Keşfet bölümünde baz eşleşmesi ve replikasyon adımlarını deneyin. Kendini Dene’de 10 soruyu süre tutarak çözün. Özet bölümünde temel kavramları toparlayın.</p>
+      </div>
+      <div class="chipRow">
+        <div class="chip"><span class="dot" style="background:var(--a)"></span> Baz Eşleşmesi: <b>A–T</b></div>
+        <div class="chip"><span class="dot" style="background:var(--b)"></span> Baz Eşleşmesi: <b>G–C</b></div>
+        <div class="chip"><span class="dot" style="background:var(--good)"></span> <b>Şeker–Fosfat</b> omurgası</div>
+      </div>
+    </header>
+
+    <section class="panel" role="application" aria-label="DNA etkileşimli uygulama">
+      <nav class="tabs" aria-label="Bölümler">
+        <button class="tabBtn" id="tab-kesfet" aria-selected="true" aria-controls="sec-kesfet">Keşfet</button>
+        <button class="tabBtn" id="tab-dene" aria-selected="false" aria-controls="sec-dene">Kendini dene</button>
+        <button class="tabBtn" id="tab-ozet" aria-selected="false" aria-controls="sec-ozet">Özet</button>
+      </nav>
+
+      <div class="content">
+        <!-- KEŞFET -->
+        <section id="sec-kesfet">
+          <div class="grid">
+            <div class="card">
+              <h2>Keşfet: Baz eşleşmesi ve replikasyon</h2>
+              <p>
+                <b>Baz eşleştirme</b> modunda bir baz seçin, sonra tamamlayıcı bazına dokunun.
+                <b>İşleyiş</b> modunda replikasyon adımlarını sırayla ilerletin.
+              </p>
+
+              <div class="row" style="margin:10px 0;">
+                <span class="pill"><b>Mod</b></span>
+                <button class="btn active" id="modePair">Baz eşleştirme</button>
+                <button class="btn" id="modeProcess">İşleyiş (Replikasyon)</button>
+                <button class="btn" id="resetExplore">Sıfırla</button>
+              </div>
+
+              <div class="dnaBox">
+                <div class="dnaStage" id="dnaStage" aria-label="DNA etkileşim alanı">
+                  <div class="strandLabel left">5' → 3'</div>
+                  <div class="strandLabel right">3' → 5'</div>
+
+                  <svg class="pairLine" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="g1" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0" stop-color="rgba(110,231,255,.55)"/>
+                        <stop offset="1" stop-color="rgba(167,139,250,.55)"/>
+                      </linearGradient>
+                    </defs>
+
+                    <!-- Omurga -->
+                    <path d="M120,60 C180,140 180,360 120,440" fill="none" stroke="rgba(52,211,153,.45)" stroke-width="6"/>
+                    <path d="M880,60 C820,140 820,360 880,440" fill="none" stroke="rgba(52,211,153,.45)" stroke-width="6"/>
+
+                    <!-- Basamaklar -->
+                    <line x1="210" y1="120" x2="790" y2="120" stroke="rgba(255,255,255,.12)" stroke-width="3"/>
+                    <line x1="210" y1="200" x2="790" y2="200" stroke="rgba(255,255,255,.12)" stroke-width="3"/>
+                    <line x1="210" y1="280" x2="790" y2="280" stroke="rgba(255,255,255,.12)" stroke-width="3"/>
+                    <line x1="210" y1="360" x2="790" y2="360" stroke="rgba(255,255,255,.12)" stroke-width="3"/>
+
+                    <!-- Vurgu -->
+                    <line id="pairGlow" x1="210" y1="200" x2="790" y2="200" stroke="url(#g1)" stroke-width="7" opacity="0"/>
+                  </svg>
+
+                  <!-- Etiketler -->
+                  <div class="badge" data-base="A" style="left:22%; top:18%"><span class="dot" style="background:rgba(110,231,255,.85)"></span><b>A</b><span class="mini">Adenin</span></div>
+                  <div class="badge" data-base="T" style="left:72%; top:18%"><span class="dot" style="background:rgba(110,231,255,.85)"></span><b>T</b><span class="mini">Timin</span></div>
+
+                  <div class="badge" data-base="G" style="left:22%; top:42%"><span class="dot" style="background:rgba(167,139,250,.80)"></span><b>G</b><span class="mini">Guanin</span></div>
+                  <div class="badge" data-base="C" style="left:72%; top:42%"><span class="dot" style="background:rgba(167,139,250,.80)"></span><b>C</b><span class="mini">Sitozin</span></div>
+
+                  <div class="badge" data-base="S" style="left:10%; top:70%"><span class="dot" style="background:rgba(52,211,153,.85)"></span><b>Ş</b><span class="mini">Deoksiriboz</span></div>
+                  <div class="badge" data-base="P" style="left:82%; top:70%"><span class="dot" style="background:rgba(52,211,153,.85)"></span><b>F</b><span class="mini">Fosfat</span></div>
+                </div>
+              </div>
+
+              <div class="hr"></div>
+
+              <div class="notice" id="exploreHint">
+                Baz eşleştirme modunda önce bir baz seçin, sonra tamamlayıcı bazına dokunun.
+              </div>
+            </div>
+
+            <div class="card" aria-live="polite">
+              <h2>Bilgi paneli</h2>
+              <div class="notice" id="infoBox">
+                Bir etikete dokunun. Burada açıklama göreceksiniz.
+              </div>
+
+              <div class="hr"></div>
+
+              <h2>Hızlı kavramlar</h2>
+              <p><b>Nükleotit</b> = Deoksiriboz + Fosfat + Organik baz</p>
+              <p><b>Çift sarmal</b>: Baz eşleşmesi + şeker–fosfat omurga</p>
+              <p><b>Replikasyon</b>: Yarı korunumlu DNA eşlenmesi</p>
+              <p><b>Transkripsiyon</b>: DNA → mRNA</p>
+              <p><b>Translasyon</b>: mRNA → Protein</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- KENDİNİ DENE -->
+        <section id="sec-dene" hidden>
+          <div class="card">
+            <h2>Kendini dene (10 soru)</h2>
+            <p class="mini">
+              Testi başlatın. Süre bitince test otomatik biter.
+              Ses açıkken: doğru/yanlış, son 10 saniye ve süre bitimi uyarısı duyarsınız.
+            </p>
+
+            <div class="row" style="justify-content:space-between; gap:10px; margin-bottom:10px; padding:12px; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.03);">
+              <div class="row" style="gap:10px;">
+                <span class="pill"><b>Kronometre</b></span>
+                <span class="timeBox" id="timeLeft">—</span>
+                <div class="bar" aria-label="Süre çubuğu"><div id="timeBar"></div></div>
+                <span class="mini" id="qProgress">0/10</span>
+              </div>
+
+              <div class="row">
+                <label class="pill" for="quizMinutes"><b>Süre</b></label>
+                <select id="quizMinutes" class="select" aria-label="Sınav süresi seç">
+                  <option value="6">6 dk</option>
+                  <option value="8" selected>8 dk</option>
+                  <option value="10">10 dk</option>
+                </select>
+
+                <button class="btn primary" id="startQuiz">Testi başlat</button>
+                <button class="btn danger" id="finishQuiz" disabled>Testi bitir</button>
+
+                <label class="pill" style="cursor:pointer;">
+                  <input type="checkbox" id="soundToggle" checked style="transform:translateY(1px);" />
+                  <b>Ses</b>
+                </label>
+              </div>
+            </div>
+
+            <div id="quizArea"></div>
+
+            <div class="row" style="margin-top:10px;">
+              <button class="btn" id="checkAnswers" disabled>Cevapları kontrol et</button>
+              <button class="btn" id="resetQuiz">Sıfırla</button>
+              <span class="mini" id="resultText"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ÖZET -->
+        <section id="sec-ozet" hidden>
+          <div class="grid">
+            <div class="card">
+              <h2>Özet: DNA’nın yapısı</h2>
+              <p><b>DNA</b> çift zincirli nükleik asittir. Yapı birimi <b>nükleotit</b>tir.</p>
+              <p><b>Omurga</b>: Deoksiriboz + Fosfat (kovalent bağ).</p>
+              <p><b>Bazlar</b>: A, T, G, C. Eşleşme: <b>A–T</b>, <b>G–C</b>.</p>
+              <p><b>Antiparalel</b>: Bir zincir 5'→3', diğeri 3'→5'.</p>
+              <p><b>Hidrojen bağı</b>: A–T (2), G–C (3).</p>
+            </div>
+
+            <div class="card">
+              <h2>Özet: DNA’nın işleyişi</h2>
+              <p><b>Replikasyon</b>: Yarı korunumlu. Helikaz açar; DNA polimeraz 5'→3' yönünde sentezler. Ligaz birleştirir.</p>
+              <p><b>Transkripsiyon</b>: DNA’dan mRNA sentezlenir (RNA polimeraz).</p>
+              <p><b>Translasyon</b>: Ribozomda mRNA kodonlarına göre amino asitler dizilir; tRNA antikodonu ile eşleşir.</p>
+              <div class="hr"></div>
+              <div class="notice">
+                İpucu: Önce <b>baz eşleşmesi</b> ve <b>5'→3'</b> yönünü kontrol edin. Sonra enzim–görev eşleştirmesini yapın.
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="footer">Tasarım: Naci Karhan</div>
+    </section>
+  </div>
+
+  <script>
+    // -----------------------------
+    // Sekmeler
+    // -----------------------------
+    const tabs = [
+      { btn: document.getElementById("tab-kesfet"), sec: document.getElementById("sec-kesfet") },
+      { btn: document.getElementById("tab-dene"), sec: document.getElementById("sec-dene") },
+      { btn: document.getElementById("tab-ozet"), sec: document.getElementById("sec-ozet") },
+    ];
+    function setTab(activeId){
+      for(const t of tabs){
+        const isActive = (t.btn.id === activeId);
+        t.btn.setAttribute("aria-selected", String(isActive));
+        t.sec.hidden = !isActive;
+      }
+    }
+    tabs.forEach(t => t.btn.addEventListener("click", () => setTab(t.btn.id)));
+
+    // -----------------------------
+    // Ses (harici dosya yok)
+    // -----------------------------
+    let audioCtx = null;
+    function beep(type="ok"){
+      const soundOn = document.getElementById("soundToggle")?.checked ?? true;
+      if(!soundOn) return;
+      try{
+        if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        const now = audioCtx.currentTime;
+
+        let freq = 880, dur = 0.11;
+        if(type === "bad"){ freq = 220; dur = 0.16; }
+        if(type === "warn"){ freq = 660; dur = 0.10; }
+        if(type === "end"){ freq = 140; dur = 0.22; }
+
+        o.type = "sine";
+        o.frequency.setValueAtTime(freq, now);
+
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(0.12, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now); o.stop(now + dur + 0.02);
+      }catch(e){}
+    }
+
+    // -----------------------------
+    // Keşfet: DNA etkileşimleri
+    // -----------------------------
+    const infoBox = document.getElementById("infoBox");
+    const exploreHint = document.getElementById("exploreHint");
+    const dnaStage = document.getElementById("dnaStage");
+    const pairGlow = document.getElementById("pairGlow");
+    const resetExplore = document.getElementById("resetExplore");
+    const modePairBtn = document.getElementById("modePair");
+    const modeProcessBtn = document.getElementById("modeProcess");
+
+    let mode = "pair"; // pair | process
+    let selectedBase = null;
+
+    const baseInfo = {
+      A: { title:"Adenin (A)", text:"Pürin bazdır. DNA’da T ile eşleşir (2 hidrojen bağı)." },
+      T: { title:"Timin (T)",  text:"Pirimidin bazdır. DNA’da A ile eşleşir (2 hidrojen bağı)." },
+      G: { title:"Guanin (G)", text:"Pürin bazdır. DNA’da C ile eşleşir (3 hidrojen bağı)." },
+      C: { title:"Sitozin (C)", text:"Pirimidin bazdır. DNA’da G ile eşleşir (3 hidrojen bağı)." },
+      S: { title:"Deoksiriboz (Şeker)", text:"DNA omurgasının parçasıdır. Baz ve fosfatla bağ kurar." },
+      P: { title:"Fosfat (F)", text:"DNA omurgasının parçasıdır. Şekerlerle fosfodiester bağı yapar." }
+    };
+
+    function setMode(newMode){
+      mode = newMode;
+      selectedBase = null;
+      pairGlow.style.opacity = "0";
+      modePairBtn.classList.toggle("active", mode === "pair");
+      modeProcessBtn.classList.toggle("active", mode === "process");
+
+      exploreHint.textContent = (mode === "pair")
+        ? "Baz eşleştirme modunda önce bir baz seçin, sonra tamamlayıcı bazına dokunun."
+        : "İşleyiş modunda ekrandaki etiketlere dokunarak adımları ilerletin: Açılma → Eşlenme → Birleşme.";
+
+      infoBox.innerHTML = (mode === "pair")
+        ? "Bir baz seçin; sonra tamamlayıcı baza dokunun (A–T, G–C)."
+        : "<b>Replikasyon akışı:</b> 1) Helikaz açar  2) DNA polimeraz tamamlar  3) Ligaz birleştirir.";
+    }
+
+    function isComplement(a,b){
+      return (a==="A" && b==="T") || (a==="T" && b==="A") || (a==="G" && b==="C") || (a==="C" && b==="G");
+    }
+
+    let repStep = 0;
+    function runReplicationStep(){
+      repStep = (repStep + 1) % 4;
+
+      if(repStep === 1){
+        infoBox.innerHTML = "<span class='pill'><b>1) Açılma</b></span><div class='hr'></div><div>Helikaz, hidrojen bağlarını koparır ve çift sarmalı açar.</div>";
+        pairGlow.style.opacity = "0.35";
+        beep("warn");
+      } else if(repStep === 2){
+        infoBox.innerHTML = "<span class='pill'><b>2) Eşlenme</b></span><div class='hr'></div><div>DNA polimeraz, kalıp zincire uygun nükleotitleri 5'→3' yönünde ekler.</div>";
+        pairGlow.style.opacity = "0.75";
+        beep("ok");
+      } else if(repStep === 3){
+        infoBox.innerHTML = "<span class='pill'><b>3) Birleşme</b></span><div class='hr'></div><div>Ligaz, geciken zincirde oluşan parçaları birleştirir.</div>";
+        pairGlow.style.opacity = "1";
+        beep("ok");
+      } else {
+        repStep = 0;
+        infoBox.innerHTML = "<b>Replikasyon akışı:</b> 1) Helikaz açar  2) DNA polimeraz tamamlar  3) Ligaz birleştirir.";
+        pairGlow.style.opacity = "0";
+      }
+    }
+
+    dnaStage.addEventListener("click", (e) => {
+      const badge = e.target.closest(".badge");
+      if(!badge) return;
+
+      const base = badge.getAttribute("data-base");
+      const bi = baseInfo[base];
+      if(bi){
+        infoBox.innerHTML = `<span class="pill"><b>${bi.title}</b></span><div class="hr"></div><div>${bi.text}</div>`;
+      }
+
+      if(mode === "pair"){
+        // Şeker/fosfat eşleştirmeye dahil değil
+        if(base === "S" || base === "P"){
+          selectedBase = null;
+          pairGlow.style.opacity = "0";
+          return;
+        }
+
+        if(!selectedBase){
+          selectedBase = base;
+          pairGlow.style.opacity = "1";
+          beep("warn");
+          infoBox.innerHTML += `<div class="hr"></div><div><b>Seçim:</b> ${selectedBase} — şimdi tamamlayıcı bazını seçin.</div>`;
+          return;
+        }
+
+        // ikinci seçim
+        if(isComplement(selectedBase, base)){
+          beep("ok");
+          infoBox.innerHTML += `<div class="hr"></div><div><b>Doğru eşleşme:</b> ${selectedBase}–${base}</div>`;
+        }else{
+          beep("bad");
+          infoBox.innerHTML += `<div class="hr"></div><div><b>Yanlış eşleşme.</b> Kural: A–T, G–C.</div>`;
+        }
+
+        selectedBase = null;
+        pairGlow.style.opacity = "0";
+      } else {
+        // İşleyiş modu: her dokunuş bir adım ilerletsin
+        runReplicationStep();
+      }
+    });
+
+    modePairBtn.addEventListener("click", () => setMode("pair"));
+    modeProcessBtn.addEventListener("click", () => setMode("process"));
+
+    resetExplore.addEventListener("click", () => {
+      selectedBase = null;
+      repStep = 0;
+      pairGlow.style.opacity = "0";
+      setMode(mode);
+    });
+
+    setMode("pair");
+
+    // -----------------------------
+    // Kendini Dene: 10 soru (5 seçenek)
+    // -----------------------------
+    const questions = [
+      { q:"DNA’nın yapı birimi aşağıdakilerden hangisidir?",
+        options:["Amino asit","Nükleotit","Nükleozom","Kodon","Enzim"],
+        answer:1, exp:"DNA’nın temel birimi nükleotittir: şeker + fosfat + baz." },
+
+      { q:"DNA’da doğru baz eşleşmesi hangisidir?",
+        options:["A–U, G–C","A–T, G–C","A–C, G–T","A–G, C–T","T–U, G–A"],
+        answer:1, exp:"DNA’da A–T ve G–C eşleşir." },
+
+      { q:"DNA zincirleri arasındaki bağ türü aşağıdakilerden hangisidir?",
+        options:["Fosfodiester bağı","Peptit bağı","Hidrojen bağı","Glikozit bağı","Disülfid bağı"],
+        answer:2, exp:"Bazlar arasında hidrojen bağları bulunur." },
+
+      { q:"DNA zincirlerinin 5'→3' ve 3'→5' şeklinde zıt yönlü olmasına ne denir?",
+        options:["Komplementerlik","Antiparalellik","Replikasyon","Translasyon","Mutasyon"],
+        answer:1, exp:"Zincirlerin zıt yönlü dizilimi antiparalelliktir." },
+
+      { q:"Replikasyonda çift sarmalı açan enzim hangisidir?",
+        options:["Ligaz","Helikaz","Ribozom","RNA polimeraz","Peptidil transferaz"],
+        answer:1, exp:"Helikaz hidrojen bağlarını kopararak DNA’yı açar." },
+
+      { q:"DNA polimeraz yeni zinciri hangi yönde sentezler?",
+        options:["3'→5'","5'→3'","Her iki yönde","Rastgele","2'→5'"],
+        answer:1, exp:"DNA polimeraz 5'→3' yönünde sentez yapar." },
+
+      { q:"Okazaki parçaları hangi zincirde oluşur?",
+        options:["Öncü (leading) zincirde","Geciken (lagging) zincirde","Her ikisinde eşit","Yalnızca prokaryotlarda","Yalnızca ökaryotlarda"],
+        answer:1, exp:"Geciken zincirde sentez parçalı yürür; Okazaki parçaları oluşur." },
+
+      { q:"DNA → mRNA bilgi aktarımına ne ad verilir?",
+        options:["Replikasyon","Transkripsiyon","Translasyon","Transformasyon","Konjugasyon"],
+        answer:1, exp:"DNA’dan mRNA sentezlenmesi transkripsiyondur." },
+
+      { q:"Protein sentezinde kodon hangi molekül üzerinde bulunur?",
+        options:["tRNA","rRNA","DNA","mRNA","ATP"],
+        answer:3, exp:"Kodon mRNA üzerinde, antikodon tRNA üzerindedir." },
+
+      { q:"Replikasyonda iki yeni DNA’nın her birinin bir eski bir yeni zincir taşımasına ne denir?",
+        options:["Tam korunumlu","Yarı korunumlu","Dağınık korunumlu","Kısmi korunumlu","Ters korunumlu"],
+        answer:1, exp:"Replikasyon yarı korunumlu gerçekleşir." },
+    ];
+
+    const quizArea = document.getElementById("quizArea");
+    const startQuizBtn = document.getElementById("startQuiz");
+    const finishQuizBtn = document.getElementById("finishQuiz");
+    const checkAnswersBtn = document.getElementById("checkAnswers");
+    const resetQuizBtn = document.getElementById("resetQuiz");
+    const timeLeftEl = document.getElementById("timeLeft");
+    const timeBarEl = document.getElementById("timeBar");
+    const qProgressEl = document.getElementById("qProgress");
+    const resultText = document.getElementById("resultText");
+    const quizMinutes = document.getElementById("quizMinutes");
+
+    let quizRunning=false, timerId=null;
+    let totalSeconds=0, remainingSeconds=0;
+    let warned10=false, checked=false;
+
+    function formatTime(s){
+      const m = Math.floor(s/60);
+      const r = s%60;
+      return String(m).padStart(2,"0")+":"+String(r).padStart(2,"0");
+    }
+
+    function updateProgress(){
+      const answered = Array.from({length: questions.length}, (_, idx) =>
+        !!document.querySelector(`input[name="q${idx}"]:checked`)
+      ).filter(Boolean).length;
+      qProgressEl.textContent = `${answered}/${questions.length}`;
+    }
+
+    function renderQuiz(){
+      quizArea.innerHTML = "";
+      resultText.textContent = "";
+      checked=false;
+
+      questions.forEach((item, idx) => {
+        const q = document.createElement("div");
+        q.className = "qCard";
+        q.innerHTML = `
+          <div class="qTitle"><b>${idx+1}.</b> ${item.q}</div>
+          <div class="options" role="radiogroup" aria-label="Soru ${idx+1} seçenekleri"></div>
+          <div class="explain" hidden></div>
+        `;
+        const opts = q.querySelector(".options");
+
+        item.options.forEach((opt, i) => {
+          const lab = document.createElement("label");
+          lab.className = "opt";
+          lab.innerHTML = `
+            <input type="radio" name="q${idx}" value="${i}" aria-label="Seçenek ${String.fromCharCode(65+i)}">
+            <div><b>${String.fromCharCode(65+i)})</b> ${opt}</div>
+          `;
+          opts.appendChild(lab);
+        });
+
+        quizArea.appendChild(q);
+      });
+
+      updateProgress();
+    }
+
+    quizArea.addEventListener("change", (e) => {
+      if(e.target && e.target.matches('input[type="radio"]')) updateProgress();
+    });
+
+    function tick(){
+      remainingSeconds = Math.max(0, remainingSeconds-1);
+      timeLeftEl.textContent = formatTime(remainingSeconds);
+
+      const done = (totalSeconds-remainingSeconds)/totalSeconds*100;
+      timeBarEl.style.width = `${Math.min(100, Math.max(0, done))}%`;
+
+      if(remainingSeconds === 10 && !warned10){
+        warned10=true;
+        beep("warn");
+      }
+      if(remainingSeconds <= 0){
+        timeLeftEl.textContent="00:00";
+        timeBarEl.style.width="100%";
+        endQuiz(true);
+      }
+    }
+
+    function startQuiz(){
+      renderQuiz();
+
+      totalSeconds = Number(quizMinutes.value)*60;
+      remainingSeconds = totalSeconds;
+      warned10=false;
+
+      quizRunning=true;
+      checked=false;
+
+      startQuizBtn.disabled=true;
+      finishQuizBtn.disabled=false;
+      checkAnswersBtn.disabled=false;
+
+      timeLeftEl.textContent = formatTime(remainingSeconds);
+      timeBarEl.style.width="0%";
+
+      if(timerId) clearInterval(timerId);
+      timerId = setInterval(tick, 1000);
+    }
+
+    function checkAnswers(){
+      if(checked) return;
+      checked=true;
+
+      let score=0;
+
+      questions.forEach((item, idx) => {
+        const qCard = quizArea.children[idx];
+        const explain = qCard.querySelector(".explain");
+        const chosen = document.querySelector(`input[name="q${idx}"]:checked`);
+        const chosenIndex = chosen ? Number(chosen.value) : null;
+
+        const labels = qCard.querySelectorAll(".opt");
+        labels.forEach((lab, i) => {
+          lab.classList.remove("correct","wrong");
+          if(i === item.answer) lab.classList.add("correct");
+          if(chosenIndex !== null && i === chosenIndex && chosenIndex !== item.answer){
+            lab.classList.add("wrong");
+          }
+        });
+
+        if(chosenIndex === item.answer) score++;
+
+        explain.hidden=false;
+        explain.innerHTML = `<b>Açıklama:</b> ${item.exp}`;
+      });
+
+      const answered = Array.from({length: questions.length}, (_, idx) =>
+        !!document.querySelector(`input[name="q${idx}"]:checked`)
+      ).filter(Boolean).length;
+
+      resultText.innerHTML = `Sonuç: <b>${score}/${questions.length}</b> (işaretlenen: ${answered})`;
+
+      if(score >= 8) beep("ok");
+      else if(score >= 5) beep("warn");
+      else beep("bad");
+    }
+
+    function endQuiz(auto=false){
+      if(!quizRunning) return;
+      quizRunning=false;
+      if(timerId) clearInterval(timerId);
+
+      startQuizBtn.disabled=false;
+      finishQuizBtn.disabled=true;
+
+      checkAnswers();
+      checkAnswersBtn.disabled=true;
+
+      if(auto) beep("end");
+    }
+
+    function resetQuiz(){
+      if(timerId) clearInterval(timerId);
+      quizRunning=false; checked=false;
+
+      startQuizBtn.disabled=false;
+      finishQuizBtn.disabled=true;
+      checkAnswersBtn.disabled=true;
+
+      timeLeftEl.textContent="—";
+      timeBarEl.style.width="0%";
+      qProgressEl.textContent=`0/${questions.length}`;
+      resultText.textContent="";
+
+      quizArea.innerHTML = `
+        <div class="notice">
+          Test hazır. <b>Testi başlat</b> düğmesine basın.
+        </div>
+      `;
+    }
+
+    startQuizBtn.addEventListener("click", () => {
+      // Android/Chrome: ses için ilk kullanıcı etkileşimi gerekir
+      beep("warn");
+      startQuiz();
+    });
+    finishQuizBtn.addEventListener("click", () => endQuiz(false));
+    checkAnswersBtn.addEventListener("click", checkAnswers);
+    resetQuizBtn.addEventListener("click", resetQuiz);
+
+    resetQuiz();
+  </script>
+</body>
+</html>
